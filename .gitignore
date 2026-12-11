@@ -1,6 +1,7 @@
 # compiled output
 /dist
-/node_modules
+/build
+node_modules/
 
 # Logs
 logs
@@ -13,13 +14,15 @@ lerna-debug.log*
 
 # OS
 .DS_Store
+Thumbs.db
 
 # Tests
-/coverage
+coverage/
 /.nyc_output
 
 # IDEs and editors
-/.idea
+.idea/
+.vscode/
 .project
 .classpath
 .c9/
@@ -27,9 +30,15 @@ lerna-debug.log*
 .settings/
 *.sublime-workspace
 
-# IDE - VSCode
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+
+# SQLite database file created by TypeORM (database: "memory")
+/memory

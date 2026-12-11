@@ -1,73 +1,146 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="200" alt="Nest Logo" /></a>
-</p>
+# NestJS Clean Architecture Projects API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![NestJS](https://img.shields.io/badge/NestJS-10-E0234E?logo=nestjs&logoColor=white) ![TypeORM](https://img.shields.io/badge/TypeORM-0.3-FE0803) ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+A small REST API for managing projects, used to study how to apply clean architecture ideas in NestJS. The same feature exists in two styles: a classic "controller + service + TypeORM repository" version, and a refactored version where business rules live in a rich domain entity, each operation is a use case class, and persistence is hidden behind a repository interface injected by token. The refactored version is the one wired into the application.
 
-## Description
+## Table of Contents
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Getting Started](#getting-started)
+- [Usage](#usage)
+- [Project Structure](#project-structure)
+- [License](#license)
 
-## Installation
+## Features
 
-```bash
-$ npm install
+- Create projects, list them, and start a project.
+- Project lifecycle rules in the `Project` entity: status `pending`, `active`, `cancelled` or `completed`; a project cannot be started if it is already active, completed or cancelled. Creating a project with `started_at` starts it immediately.
+- Use cases (`CreateProjectUseCase`, `FindAllProjectsUseCase`, `StartProjectUseCase`) that depend on an `IProjectRepository` interface, not on TypeORM.
+- TypeORM implementation of the repository (`ProjectTypeOrmRepository`) bound to the `'IProjectRepository'` token.
+- SQLite storage with automatic schema synchronization; no external database needed.
+
+## Tech Stack
+
+- TypeScript 5, Node.js 18+
+- NestJS 10
+- TypeORM 0.3 with `sqlite3`
+- Jest for unit tests
+
+## Architecture
+
+```mermaid
+flowchart LR
+    HTTP[ProjectsWithUseCaseController] --> UC[Use cases]
+    UC --> E[Project entity<br/>business rules]
+    UC --> I[IProjectRepository<br/>interface]
+    R[ProjectTypeOrmRepository] -. implements .-> I
+    R --> DB[(SQLite file 'memory')]
 ```
 
-## Running the app
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layers, the dependency rule and a comparison with the service-based version.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18 or newer and npm (the `sqlite3` package compiles or downloads a native binary during install)
+
+### Installation / Configuration
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+git clone https://github.com/andrelmm/clean-arch-nestjs.git
+cd clean-arch-nestjs
+npm install
 ```
 
-## Test
+No environment variables are needed. The HTTP port (`3000`) is set in `src/main.ts`, and the database is a SQLite file named `memory`, created in the working directory on first start (`synchronize: true` in `src/app.module.ts`). Delete the file to reset the data.
+
+### Running
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start:dev     # watch mode
+# or
+npm run build && npm run start:prod
 ```
 
-## Support
+The API is available at http://localhost:3000.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### Running tests
 
-## Stay in touch
+```bash
+npm test
+```
 
-- Author - [Kamil Myśliwiec](https://kamilmysliwiec.com)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+The specs are the ones generated by the Nest CLI. `projects.controller.spec.ts` and `projects.service.spec.ts` currently fail because they do not provide a mock for the TypeORM repository.
+
+## Usage
+
+Endpoints registered in `ProjectsModule` (`ProjectsWithUseCaseController`):
+
+| Method | Path | Body | Description |
+|---|---|---|---|
+| `POST` | `/projects` | `name`, `description`, optional `started_at`, `forecasted_at` | Create a project (status `pending`, or `active` when `started_at` is sent) |
+| `GET` | `/projects` | | List all projects |
+| `POST` | `/projects/:id/start` | `started_at` | Start a project |
+| `GET` | `/` | | Returns `Hello World!` |
+
+Create a project:
+
+```bash
+curl -X POST http://localhost:3000/projects \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Project 1", "description": "Description 1"}'
+```
+
+```json
+{
+  "status": "pending",
+  "name": "Project 1",
+  "description": "Description 1",
+  "id": "aa6006a8-73df-478d-ae51-a4527f1b4fe1",
+  "started_at": null,
+  "cancelled_at": null,
+  "finished_at": null,
+  "forecasted_at": null
+}
+```
+
+Start it:
+
+```bash
+curl -X POST http://localhost:3000/projects/<id>/start \
+  -H 'Content-Type: application/json' \
+  -d '{"started_at": "2023-10-10"}'
+```
+
+There is no input validation or exception mapping: a business rule violation (for example starting an active project) or an unknown id returns `500 Internal Server Error`.
+
+[api.http](api.http) contains sample requests (VS Code REST Client format). It also includes `GET /projects/:id` and `PATCH /projects/:id`, which belong to the service-based `ProjectsController`; that controller is not registered in `ProjectsModule`, so those requests return `404` unless you add it to the module's `controllers`.
+
+## Project Structure
+
+```
+.
+├── src/
+│   ├── main.ts                               # Bootstrap, HTTP port 3000
+│   ├── app.module.ts                         # TypeORM (SQLite) + ProjectsModule
+│   └── projects/
+│       ├── entities/project.entity.ts        # Project entity, status enum and start() rule
+│       ├── user-cases/                       # Create, FindAll and Start use cases
+│       ├── projects.repository.ts            # IProjectRepository + TypeORM implementation
+│       ├── projects-with-use-case.controller.ts  # Active controller (use cases)
+│       ├── projects.controller.ts            # Service-based controller (not registered)
+│       ├── projects.service.ts               # Service-based implementation (rules in service)
+│       ├── projects.module.ts                # Wiring and 'IProjectRepository' token
+│       └── dto/                              # Create, Update and Start DTOs
+├── test/                                     # e2e test scaffold
+├── docs/ARCHITECTURE.md                      # Layers and dependency rule
+└── api.http                                  # Sample requests
+```
 
 ## License
 
-Nest is [MIT licensed](LICENSE).
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
